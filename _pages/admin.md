@@ -486,8 +486,8 @@ function makeButton(label, status, className = "") {
   return button;
 }
 
-function createMemberCard(uid, member) {
 
+function createMemberCard(uid, member) {
   const card = document.createElement("div");
   card.className = "admin-member";
 
@@ -500,11 +500,105 @@ function createMemberCard(uid, member) {
   const status = document.createElement("p");
   status.textContent = "Status: " + (member.status || "Unknown");
 
-  const membership = document.createElement("p");
-  membership.textContent =
-    "Membership type: " + (member.membershipType || "Standard");
+  card.append(heading, email, status);
 
-  card.append(heading, email, status, membership);
+  const roleLabel = document.createElement("label");
+  roleLabel.textContent = "Role";
+
+  const roleSelect = document.createElement("select");
+
+  [
+    ["board", "Board"],
+    ["officer", "Officer"],
+    ["member", "Member"]
+  ].forEach(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    roleSelect.appendChild(option);
+  });
+
+  roleSelect.value = ["board", "officer", "member"].includes(member.role)
+    ? member.role
+    : "member";
+
+  const membershipLabel = document.createElement("label");
+  membershipLabel.textContent = "Membership type / Department";
+
+  const membershipSelect = document.createElement("select");
+
+  const departments = [
+    ["scholarship_education", "Scholarship & Education"],
+    ["outreach", "Outreach"],
+    ["health", "Health"],
+    ["finance_resource", "Finance & Resource"],
+    ["legal", "Legal"],
+    ["compliance", "Compliance"],
+    ["marketing_pr", "Marketing & PR"],
+    ["memberships_strategic_partnerships", "Memberships & Strategic Partnerships"]
+  ];
+
+  if (
+    member.membershipType &&
+    !departments.some(item => item[0] === member.membershipType)
+  ) {
+    departments.unshift([
+      member.membershipType,
+      member.membershipType
+    ]);
+  }
+
+  departments.forEach(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    membershipSelect.appendChild(option);
+  });
+
+  membershipSelect.value = member.membershipType || "scholarship_education";
+
+  const saveButton = document.createElement("button");
+  saveButton.type = "button";
+  saveButton.textContent = "Save Changes";
+
+  if (uid === currentAdmin.uid) {
+    roleSelect.disabled = true;
+    membershipSelect.disabled = true;
+    saveButton.disabled = true;
+  }
+
+  saveButton.addEventListener("click", async () => {
+    const newRole = roleSelect.value;
+    const newMembershipType = membershipSelect.value;
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving...";
+
+    try {
+      await updateDoc(doc(db, "members", uid), {
+        role: newRole,
+        membershipType: newMembershipType
+      });
+
+      alert("Member details updated successfully.");
+      await loadMembers();
+
+    } catch (error) {
+      console.error(error);
+      alert("Unable to update member details. Please check permissions.");
+
+      saveButton.disabled = false;
+      saveButton.textContent = "Save Changes";
+    }
+  });
+
+  card.append(
+    roleLabel,
+    roleSelect,
+    membershipLabel,
+    membershipSelect,
+    saveButton
+  );
 
   const actions = document.createElement("div");
   actions.className = "admin-actions";
@@ -513,14 +607,14 @@ function createMemberCard(uid, member) {
     const note = document.createElement("p");
     note.textContent = "Your administrator account cannot be changed here.";
     actions.appendChild(note);
-  } else if (member.status === "pending") {
-    const approve = makeButton("Approve", "approved");
-    const reject = makeButton("Reject", "rejected", "reject");
 
-    actions.append(approve, reject);
+  } else if (member.status === "pending") {
+    actions.append(
+      makeButton("Approve", "approved"),
+      makeButton("Reject", "rejected", "reject")
+    );
 
   } else if (member.status === "approved") {
-
     actions.appendChild(
       makeButton("Suspend", "suspended", "suspend")
     );
@@ -529,7 +623,6 @@ function createMemberCard(uid, member) {
     member.status === "suspended" ||
     member.status === "rejected"
   ) {
-
     actions.appendChild(
       makeButton("Reinstate / Approve", "approved")
     );
@@ -543,6 +636,7 @@ function createMemberCard(uid, member) {
 
   return card;
 }
+
 
 async function loadMembers() {
 
