@@ -1,0 +1,75 @@
+# officers
+
+- name: "Joshua Alfanta"
+  title: "Executive Director"
+  image: "profile.png"
+  bio: > 
+    a ...
+
+
+- name: "Madelyn Esther Cruz"
+  title: "Chief Financial Officer"
+  image: "madelyn.jpg"
+  bio: > 
+    Madelyn is a ...
+    
+- name: "Alpheus Dexter Ayala"
+  title: "Chief Educational Officer"
+  image: "profile.png"
+  bio: > 
+    Dexter is a ...
+
+- name: "Rafael Andrada"
+  title: "Treasurer"
+  image: "profile.png"
+  bio: > 
+    Rafael is a ...
+
+- name: "Bela Andrada"
+  title: "Chief Health Officer"
+  image: "profile.png"
+  bio: > 
+    a ...
+
+- name: "John Florence Dizon"
+  title: "Chief Membership Officer"
+  image: "profile.png"
+  bio: > 
+    a ...
+
+- name: "Andrea Kristin Ebina"
+  title: "Chief Relations Officer"
+  image: "profile.png"
+  bio: > 
+    a ...
+    
+- name: "Bon Leif Amalla"
+  title: "Residential Care Director"
+  image: "profile.png"
+  bio: > 
+    Bon is a ...
+
+
+- name: "Luch Tunguia Tolin"
+  title: "Chief Compliance Officer"
+  image: "profile.png"
+  bio: > 
+    a ...
+
+- name: "John Rhoderick Campo"
+  title: "Chief Marketing & Communications Officer"
+  image: "profile.png"
+  bio: > 
+    a ...
+
+- name: "Kean Arkhei Villareal"
+  title: "Chief Legal Officer - OIC"
+  image: "profile.png"
+  bio: > 
+    a ...
+
+- name: "Angelica Saavedra"
+  title: "Chief Community Development & Outreach Officer"
+  image: "profile.png"
+  bio: > 
+    a ...
