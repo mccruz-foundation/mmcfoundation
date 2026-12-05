@@ -26,6 +26,23 @@ we make advances sustainable growth, accountability, and meaningful impact for t
 </div>
 
 
+### Our Officers
+
+In M&M Cruz BEACON Foundation, each operational officer leads a standing committee composed of committee members tasked with executing the Foundation's initiatives.
+
+<!-- insert some grid here for the board -->
+<div class="info-grid">
+    {% for item in site.data.officers %}
+    <div class="info-item">
+        <img src="{{ item.image | prepend: '/images/' | relative_url }}" style="max-width: 250px; width: 100%; height: auto;">
+        <h3>{{ item.name }}</h3>
+        <h4><em>{{ item.title }}</em></h4>
+        <p>{{ item.bio }}</p>
+    </div>
+    {% endfor %}
+</div>
+
+
 ## History and motivation
 
 ### Margaret's dream from a younger self
