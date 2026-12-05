@@ -5,6 +5,15 @@ layout: single
 author_profile: false
 ---
 
+<link rel="stylesheet" href="{{ '/assets/css/committee-workspace.css' | relative_url }}">
+
+<nav class="member-page-navigation" aria-label="Members area navigation">
+  <a href="{{ '/members/' | relative_url }}">Members Area</a>
+  <a href="{{ '/calendar/' | relative_url }}">Foundation Calendar</a>
+  <a href="{{ '/scheduler/' | relative_url }}">Meeting Scheduler</a>
+  <a href="{{ '/committee-workspace/' | relative_url }}">Committee Workspace</a>
+</nav>
+
 <div id="calendar-status">Checking membership access...</div>
 
 <div id="calendar-app" style="display:none;">
