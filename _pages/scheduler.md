@@ -179,6 +179,85 @@ async function displayPoll(pollDoc, user) {
     });
   });
 
+  
+/* Administrator-only availability overview */
+const tokenResult = await user.getIdTokenResult(true);
+
+if (tokenResult.claims.admin === true) {
+  const overview = makeElement("div", "poll-card");
+  overview.appendChild(
+    makeElement("h4", "", "Administrator Availability Overview")
+  );
+
+  const rankedSlots = [...slots]
+    .map(slot => ({
+      ...slot,
+      count: counts[slot.id]
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  overview.appendChild(
+    makeElement("h5", "", "Most Popular Meeting Times")
+  );
+
+  rankedSlots.slice(0, 5).forEach(slot => {
+    overview.appendChild(
+      makeElement(
+        "p",
+        "",
+        formatDate(slot.date) + " at " + slot.time +
+        " — " + slot.count + " member(s) available"
+      )
+    );
+  });
+
+  overview.appendChild(
+    makeElement("h5", "", "Individual Member Availability")
+  );
+
+  for (const responseDoc of responsesSnapshot.docs) {
+    const memberRef = doc(db, "members", responseDoc.id);
+    const memberSnap = await getDoc(memberRef);
+
+    const memberName = memberSnap.exists()
+      ? memberSnap.data().fullName
+      : "Unknown Member";
+
+    const availability = responseDoc.data().availability || [];
+
+    const memberSection = makeElement("div", "poll-day");
+
+    memberSection.appendChild(
+      makeElement("strong", "", memberName)
+    );
+
+    if (availability.length === 0) {
+      memberSection.appendChild(
+        makeElement("p", "", "No available times selected.")
+      );
+    } else {
+      availability.forEach(slotId => {
+        const slot = slots.find(item => item.id === slotId);
+
+        if (slot) {
+          memberSection.appendChild(
+            makeElement(
+              "p",
+              "",
+              formatDate(slot.date) + " at " + slot.time
+            )
+          );
+        }
+      });
+    }
+
+    overview.appendChild(memberSection);
+  }
+
+  card.appendChild(overview);
+}
+
+
   const myResponseRef = doc(
     db,
     "polls",
