@@ -137,7 +137,8 @@ function showMessage(element, message) {
 }
 
 
-function addItem(container, title, description, url) {
+
+function addItem(container, title, description, url, linkLabel) {
   const item = document.createElement("div");
   item.className = "member-item";
 
@@ -158,7 +159,7 @@ function addItem(container, title, description, url) {
       if (parsedUrl.protocol === "https:") {
         const link = document.createElement("a");
         link.href = parsedUrl.href;
-        link.textContent = "Open Resource";
+        link.textContent = linkLabel || "Open Link";
         link.target = "_blank";
         link.rel = "noopener noreferrer";
 
@@ -171,6 +172,7 @@ function addItem(container, title, description, url) {
 
   container.appendChild(item);
 }
+
 
 
 async function loadMemberContent() {
@@ -198,7 +200,9 @@ async function loadMemberContent() {
         addItem(
           announcementsList,
           data.title,
-          data.message || data.body
+          data.message || data.body,
+          data.url,
+          "Open Link"
         );
       });
     }
@@ -222,7 +226,8 @@ async function loadMemberContent() {
           resourcesList,
           data.title,
           data.description,
-          data.url
+          data.url,
+          "Open Resource"
         );
       });
     }
