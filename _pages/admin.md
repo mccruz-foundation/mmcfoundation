@@ -374,6 +374,75 @@ async function loadMembers() {
   });
 }
 
+document.getElementById("announcement-form")
+  .addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    if (!currentAdmin) {
+      alert("Administrator access is required.");
+      return;
+    }
+
+    const title = document.getElementById("announcement-title")
+      .value.trim();
+
+    const message = document.getElementById("announcement-message")
+      .value.trim();
+
+    const result = document.getElementById("announcement-result");
+
+    try {
+      await addDoc(collection(db, "announcements"), {
+        title,
+        message,
+        createdAt: serverTimestamp()
+      });
+
+      result.textContent = "Announcement published successfully.";
+      event.target.reset();
+
+    } catch (error) {
+      console.error(error);
+      result.textContent = "Unable to publish announcement.";
+    }
+  });
+
+
+document.getElementById("resource-form")
+  .addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    if (!currentAdmin) {
+      alert("Administrator access is required.");
+      return;
+    }
+
+    const title = document.getElementById("resource-title")
+      .value.trim();
+
+    const description = document.getElementById("resource-description")
+      .value.trim();
+
+    const result = document.getElementById("resource-result");
+
+    try {
+      await addDoc(collection(db, "resources"), {
+        title,
+        description,
+        createdAt: serverTimestamp()
+      });
+
+      result.textContent = "Member resource published successfully.";
+      event.target.reset();
+
+    } catch (error) {
+      console.error(error);
+      result.textContent = "Unable to publish resource.";
+    }
+  });
+
 onAuthStateChanged(auth, async user => {
 
   if (!user) {
