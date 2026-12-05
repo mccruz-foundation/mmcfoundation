@@ -47,57 +47,6 @@ share: false
       Loading members...
     </div>
 
-    
-    <hr>
-    
-    <h3>Publish an Announcement</h3>
-    
-    <form id="announcement-form">
-      <p>
-        <label for="announcement-title">Announcement title</label>
-        <input id="announcement-title" type="text" required
-               maxlength="150" style="width:100%; padding:10px;">
-      </p>
-    
-      <p>
-        <label for="announcement-message">Announcement message</label>
-        <textarea id="announcement-message" required
-                  maxlength="5000" rows="5"
-                  style="width:100%; padding:10px;"></textarea>
-      </p>
-    
-      <button type="submit" class="admin-action">
-        Publish Announcement
-      </button>
-    </form>
-    
-    <p id="announcement-result" role="status"></p>
-    
-    <hr>
-    
-    <h3>Add a Member Resource</h3>
-    
-    <form id="resource-form">
-      <p>
-        <label for="resource-title">Resource title</label>
-        <input id="resource-title" type="text" required
-               maxlength="150" style="width:100%; padding:10px;">
-      </p>
-    
-      <p>
-        <label for="resource-description">Resource description</label>
-        <textarea id="resource-description" required
-                  maxlength="3000" rows="4"
-                  style="width:100%; padding:10px;"></textarea>
-      </p>
-    
-      <button type="submit" class="admin-action">
-        Publish Resource
-      </button>
-    </form>
-    
-    <p id="resource-result" role="status"></p>
-
   </section>
 
 </div>
