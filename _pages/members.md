@@ -50,6 +50,20 @@ share: false
   </a>
 </div>
 
+<div class="member-content-link">
+  <h3>Temporary & Unpublished Content</h3>
+
+  <p>
+    View temporary announcements, unpublished programs,
+    draft initiatives, proposed events, and content
+    being prepared by the Foundation.
+  </p>
+
+  <a href="/temporary-content/" class="btn btn--primary">
+    View Members Preview
+  </a>
+</div>
+
 
   <section class="member-section">
     <h3>Foundation Announcements</h3>
