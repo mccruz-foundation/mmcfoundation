@@ -129,6 +129,41 @@ share: false
 <p id="resource-feedback" role="status"></p>
 
 
+<hr>
+<h2>Create a Meeting Poll</h2>
+
+<form id="poll-form">
+  <label for="poll-title">Poll Title</label>
+  <input id="poll-title" type="text" required
+         placeholder="Example: December Team Meeting">
+
+  <label for="poll-description">Description</label>
+  <textarea id="poll-description"
+            placeholder="Add details about this meeting"></textarea>
+
+  <label for="poll-start-date">First Available Date</label>
+  <input id="poll-start-date" type="date" required>
+
+  <label for="poll-end-date">Last Available Date</label>
+  <input id="poll-end-date" type="date" required>
+
+  <label for="poll-start-time">Daily Start Time</label>
+  <input id="poll-start-time" type="time" required>
+
+  <label for="poll-end-time">Daily End Time</label>
+  <input id="poll-end-time" type="time" required>
+
+  <label for="poll-interval">Time Slot Length</label>
+  <select id="poll-interval">
+    <option value="15">15 minutes</option>
+    <option value="30" selected>30 minutes</option>
+    <option value="60">60 minutes</option>
+  </select>
+
+  <button type="submit">Create Meeting Poll</button>
+  <p id="poll-form-status" aria-live="polite"></p>
+</form>
+
 
   </section>
 
