@@ -31,6 +31,17 @@ share: false
 </a>
   </div>
 
+
+  
+<div class="member-calendar-link">
+  <h3>Committee Workspace</h3>
+  <p>Access your committee's private workspace to share updates, collaborate on plans, write meeting notes, and share documents.</p>
+  <a href="/committee-workspace/" class="btn btn--primary calendar-button">
+    Open Committee Workspace
+  </a>
+</div>
+
+
   <section class="member-section">
     <h3>Foundation Announcements</h3>
     <div id="announcements-list">
