@@ -19,6 +19,9 @@ main:
 
   - title: "Membership & Volunteers"
     url: /membership-volunteers/
+
+  - title: "Permits"
+    url: /permits/
     
   - title: "Partnerships & Donations"
     url: /partnerships-donations/
