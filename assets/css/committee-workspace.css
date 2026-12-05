@@ -168,3 +168,37 @@
     padding: 15px;
   }
 }
+
+
+/* Members-only page navigation */
+.member-page-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 25px;
+  padding: 14px;
+  background: #f5f7f4;
+  border: 1px solid #d8e2d8;
+  border-radius: 8px;
+}
+
+.member-page-navigation a {
+  display: inline-block;
+  padding: 9px 15px;
+  background: #173b2b;
+  color: #ffffff !important;
+  border-radius: 5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.member-page-navigation a:hover {
+  background: #285b40;
+  color: #ffffff !important;
+  text-decoration: none;
+}
+
+.member-page-navigation a.current-page {
+  background: #e3b341;
+  color: #173b2b !important;
+}
