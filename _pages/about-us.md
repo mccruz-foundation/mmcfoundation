@@ -28,7 +28,7 @@ we make advances sustainable growth, accountability, and meaningful impact for t
 
 ### Our Officers
 
-In M&M Cruz BEACON Foundation, each operational officer leads a standing committee composed of committee members tasked with executing the Foundation's initiatives.
+At M&M Cruz BEACON Foundation, each operational officer leads a standing committee composed of committee members tasked with executing the Foundation's initiatives.
 
 <!-- insert some grid here for the board -->
 <div class="info-grid">
