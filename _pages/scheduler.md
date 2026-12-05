@@ -577,16 +577,63 @@ times.forEach(time => {
           ", " + counts[slot.id] + " members available"
       );
 
-      button.addEventListener("click", () => {
-        if (selected.has(slot.id)) {
-          selected.delete(slot.id);
-          button.classList.remove("selected");
-          button.setAttribute("aria-pressed", "false");
-        } else {
+      let isDragging = false;
+      let dragSelectValue = false;
+      let draggedAcross = false;
+      let dragStartSlotId = null;
+      
+      function setSlotSelection(slot, button, shouldSelect) {
+        if (shouldSelect) {
           selected.add(slot.id);
           button.classList.add("selected");
-          button.setAttribute("aria-pressed", "true");
+        } else {
+          selected.delete(slot.id);
+          button.classList.remove("selected");
         }
+      
+        button.setAttribute(
+          "aria-pressed",
+          shouldSelect ? "true" : "false"
+        );
+      }
+
+      document.addEventListener("pointerup", () => {
+        isDragging = false;
+        dragStartSlotId = null;
+      });
+      
+      button.addEventListener("pointerdown", event => {
+        if (event.pointerType !== "mouse") return;
+      
+        isDragging = true;
+        dragSelectValue = !selected.has(slot.id);
+        draggedAcross = false;
+        dragStartSlotId = slot.id;
+      
+        setSlotSelection(slot, button, dragSelectValue);
+      });
+      
+      button.addEventListener("pointerenter", event => {
+        if (!isDragging || event.pointerType !== "mouse") return;
+      
+        if (slot.id !== dragStartSlotId) {
+          draggedAcross = true;
+        }
+      
+        setSlotSelection(slot, button, dragSelectValue);
+      });
+      
+      button.addEventListener("click", () => {
+        if (draggedAcross) {
+          draggedAcross = false;
+          return;
+        }
+      
+        setSlotSelection(
+          slot,
+          button,
+          !selected.has(slot.id)
+        );
       });
 
       slotButtons.set(slot.id, button);
