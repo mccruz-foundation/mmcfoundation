@@ -69,6 +69,7 @@ import {
   query,
   orderBy,
   setDoc,
+  updateDoc,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
@@ -149,13 +150,145 @@ async function displayPoll(pollDoc, user) {
     "Times shown in " + (poll.timeZone || "the organizer's time zone")
   ));
 
-  if (poll.status !== "open") {
-    card.appendChild(makeElement("p", "", "This poll is closed."));
-    pollList.appendChild(card);
-    return;
+  
+const slots = generateSlots(poll);
+
+const tokenResult = await user.getIdTokenResult();
+
+if (tokenResult.claims.admin === true) {
+  const adminControls = makeElement("div", "poll-card");
+
+  adminControls.appendChild(
+    makeElement("h4", "", "Administrator Poll Controls")
+  );
+
+  if (poll.status === "open") {
+    const closeButton = makeElement("button", "", "Close This Poll");
+    closeButton.type = "button";
+
+    closeButton.addEventListener("click", async () => {
+      if (!confirm("Close this poll? Members will no longer be able to change their availability.")) {
+        return;
+      }
+
+      closeButton.disabled = true;
+
+      try {
+        await updateDoc(doc(db, "polls", pollId), {
+          status: "closed",
+          closedAt: serverTimestamp()
+        });
+
+        window.location.reload();
+      } catch (error) {
+        console.error(error);
+        alert("Unable to close the poll. Please try again.");
+        closeButton.disabled = false;
+      }
+    });
+
+    adminControls.appendChild(closeButton);
   }
 
-  const slots = generateSlots(poll);
+  if (poll.status === "closed") {
+    adminControls.appendChild(
+      makeElement("p", "", "This poll is closed. You can now confirm a meeting time.")
+    );
+
+    const slotSelect = document.createElement("select");
+    slotSelect.id = "confirm-slot-" + pollId;
+
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Choose the final meeting time";
+    slotSelect.appendChild(placeholder);
+
+    slots.forEach(slot => {
+      const option = document.createElement("option");
+      option.value = slot.id;
+      option.textContent = formatDate(slot.date) + " at " + slot.time;
+      slotSelect.appendChild(option);
+    });
+
+    adminControls.appendChild(slotSelect);
+
+    const confirmButton = makeElement("button", "", "Confirm Meeting");
+    confirmButton.type = "button";
+
+    confirmButton.addEventListener("click", async () => {
+      const selectedSlot = slots.find(
+        slot => slot.id === slotSelect.value
+      );
+
+      if (!selectedSlot) {
+        alert("Please choose a meeting time first.");
+        return;
+      }
+
+      if (!confirm("Confirm " + formatDate(selectedSlot.date) + " at " + selectedSlot.time + "?")) {
+        return;
+      }
+
+      confirmButton.disabled = true;
+
+      try {
+        await updateDoc(doc(db, "polls", pollId), {
+          status: "confirmed",
+          confirmedSlot: selectedSlot.id,
+          confirmedAt: serverTimestamp(),
+          confirmedBy: user.uid
+        });
+
+        window.location.reload();
+      } catch (error) {
+        console.error(error);
+        alert("Unable to confirm the meeting. Please try again.");
+        confirmButton.disabled = false;
+      }
+    });
+
+    adminControls.appendChild(confirmButton);
+  }
+
+  if (poll.status === "confirmed" && poll.confirmedSlot) {
+    const confirmedSlot = slots.find(
+      slot => slot.id === poll.confirmedSlot
+    );
+
+    if (confirmedSlot) {
+      adminControls.appendChild(
+        makeElement(
+          "h4",
+          "",
+          "Confirmed Meeting: " +
+          formatDate(confirmedSlot.date) +
+          " at " +
+          confirmedSlot.time
+        )
+      );
+    }
+  }
+
+  card.appendChild(adminControls);
+}
+
+if (poll.status !== "open") {
+  if (poll.status === "closed") {
+    card.appendChild(
+      makeElement("p", "", "This poll is closed. Availability can no longer be changed.")
+    );
+  }
+
+  if (poll.status === "confirmed") {
+    card.appendChild(
+      makeElement("p", "", "This meeting has been confirmed.")
+    );
+  }
+
+  pollList.appendChild(card);
+  return;
+}
+
 
   if (!slots.length) {
     card.appendChild(makeElement("p", "", "No available time slots were found."));
