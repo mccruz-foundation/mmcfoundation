@@ -387,6 +387,63 @@ announcementForm.addEventListener("submit", async (event) => {
   }
 });
 
+
+  
+document.getElementById("poll-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const status = document.getElementById("poll-form-status");
+  status.textContent = "Creating poll...";
+
+  const title = document.getElementById("poll-title").value.trim();
+  const description = document.getElementById("poll-description").value.trim();
+  const startDate = document.getElementById("poll-start-date").value;
+  const endDate = document.getElementById("poll-end-date").value;
+  const startTime = document.getElementById("poll-start-time").value;
+  const endTime = document.getElementById("poll-end-time").value;
+  const intervalMinutes = Number(
+    document.getElementById("poll-interval").value
+  );
+
+  if (!title || !startDate || !endDate || !startTime || !endTime) {
+    status.textContent = "Please complete all required fields.";
+    return;
+  }
+
+  if (endDate < startDate) {
+    status.textContent = "The last available date must not be before the first date.";
+    return;
+  }
+
+  if (endTime <= startTime) {
+    status.textContent = "The daily end time must be later than the start time.";
+    return;
+  }
+
+  try {
+    await addDoc(collection(db, "polls"), {
+      title,
+      description,
+      startDate,
+      endDate,
+      startTime,
+      endTime,
+      intervalMinutes,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      status: "open",
+      createdAt: serverTimestamp(),
+      createdBy: currentAdmin.uid
+    });
+
+    document.getElementById("poll-form").reset();
+    status.textContent = "Meeting poll created successfully!";
+
+  } catch (error) {
+    console.error(error);
+    status.textContent = "Unable to create the poll. Please try again.";
+  }
+});
+
 function showMessage(text) {
   message.textContent = text;
 }
