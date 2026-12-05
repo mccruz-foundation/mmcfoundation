@@ -9,32 +9,288 @@ author_profile: false
 
 <div id="scheduler-content" style="display:none;">
   <h2>Meeting Scheduler</h2>
-  <p>View upcoming scheduling polls and submit your availability.</p>
-
-  <div id="poll-list">
-    <p>Loading scheduling polls...</p>
-  </div>
+  <p>Select every time slot when you are available. You can update your choices later.</p>
+  <div id="poll-list">Loading scheduling polls...</div>
 </div>
+
+<style>
+.poll-card {
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 18px;
+  margin: 20px 0;
+}
+.poll-day {
+  margin: 18px 0;
+}
+.poll-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 8px;
+}
+.poll-slot {
+  padding: 10px;
+  border: 1px solid #999;
+  border-radius: 5px;
+  background: #fff;
+  color: #222;
+  cursor: pointer;
+}
+.poll-slot.selected {
+  background: #d9ead3;
+  border: 2px solid #38761d;
+  font-weight: bold;
+}
+.poll-slot:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.poll-save {
+  margin-top: 15px;
+}
+.poll-message {
+  margin-top: 10px;
+  font-weight: bold;
+}
+</style>
 
 <script type="module">
 import { auth, db } from "/assets/js/firebase-config.js";
+
 import {
-  onAuthStateChanged,
-  signOut
+  onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
 import {
   collection,
   doc,
   getDoc,
   getDocs,
   query,
-  orderBy
+  orderBy,
+  setDoc,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const statusBox = document.getElementById("scheduler-status");
 const content = document.getElementById("scheduler-content");
+const pollList = document.getElementById("poll-list");
 
-onAuthStateChanged(auth, async (user) => {
+function makeElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function generateSlots(poll) {
+  const slots = [];
+
+  const startParts = poll.startTime.split(":").map(Number);
+  const endParts = poll.endTime.split(":").map(Number);
+
+  const startMinutes = startParts[0] * 60 + startParts[1];
+  const endMinutes = endParts[0] * 60 + endParts[1];
+
+  const date = new Date(poll.startDate + "T12:00:00Z");
+  const lastDate = new Date(poll.endDate + "T12:00:00Z");
+
+  while (date <= lastDate) {
+    const dateString = date.toISOString().slice(0, 10);
+
+    for (
+      let minutes = startMinutes;
+      minutes + poll.intervalMinutes <= endMinutes;
+      minutes += poll.intervalMinutes
+    ) {
+      const hours = String(Math.floor(minutes / 60)).padStart(2, "0");
+      const mins = String(minutes % 60).padStart(2, "0");
+
+      const slotId = dateString + "T" + hours + ":" + mins;
+
+      slots.push({
+        id: slotId,
+        date: dateString,
+        time: hours + ":" + mins
+      });
+    }
+
+    date.setUTCDate(date.getUTCDate() + 1);
+  }
+
+  return slots;
+}
+
+function formatDate(dateString) {
+  const date = new Date(dateString + "T12:00:00Z");
+
+  return new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC"
+  }).format(date);
+}
+
+async function displayPoll(pollDoc, user) {
+  const poll = pollDoc.data();
+  const pollId = pollDoc.id;
+
+  const card = makeElement("section", "poll-card");
+  card.appendChild(makeElement("h3", "", poll.title || "Untitled Poll"));
+
+  if (poll.description) {
+    card.appendChild(makeElement("p", "", poll.description));
+  }
+
+  card.appendChild(makeElement(
+    "p",
+    "",
+    "Times shown in " + (poll.timeZone || "the organizer's time zone")
+  ));
+
+  if (poll.status !== "open") {
+    card.appendChild(makeElement("p", "", "This poll is closed."));
+    pollList.appendChild(card);
+    return;
+  }
+
+  const slots = generateSlots(poll);
+
+  if (!slots.length) {
+    card.appendChild(makeElement("p", "", "No available time slots were found."));
+    pollList.appendChild(card);
+    return;
+  }
+
+  const responsesRef = collection(db, "polls", pollId, "responses");
+  const responsesSnapshot = await getDocs(responsesRef);
+
+  const counts = {};
+  slots.forEach(slot => counts[slot.id] = 0);
+
+  responsesSnapshot.forEach(responseDoc => {
+    const availability = responseDoc.data().availability || [];
+
+    availability.forEach(slotId => {
+      if (Object.prototype.hasOwnProperty.call(counts, slotId)) {
+        counts[slotId]++;
+      }
+    });
+  });
+
+  const myResponseRef = doc(
+    db,
+    "polls",
+    pollId,
+    "responses",
+    user.uid
+  );
+
+  const myResponse = await getDoc(myResponseRef);
+
+  const selected = new Set(
+    myResponse.exists()
+      ? myResponse.data().availability || []
+      : []
+  );
+
+  const checkboxElements = [];
+
+  let currentDate = "";
+
+  slots.forEach(slot => {
+    if (slot.date !== currentDate) {
+      currentDate = slot.date;
+
+      const day = makeElement("div", "poll-day");
+      day.appendChild(makeElement("h4", "", formatDate(slot.date)));
+
+      const slotGrid = makeElement("div", "poll-slots");
+      day.appendChild(slotGrid);
+      card.appendChild(day);
+
+      slot.container = slotGrid;
+    } else {
+      slot.container = card.querySelectorAll(".poll-slots")[
+        card.querySelectorAll(".poll-slots").length - 1
+      ];
+    }
+
+    const button = makeElement(
+      "button",
+      "poll-slot" + (selected.has(slot.id) ? " selected" : ""),
+      slot.time + " · " + counts[slot.id] + " available"
+    );
+
+    button.type = "button";
+    button.setAttribute("aria-pressed", selected.has(slot.id) ? "true" : "false");
+
+    button.addEventListener("click", () => {
+      if (selected.has(slot.id)) {
+        selected.delete(slot.id);
+        button.classList.remove("selected");
+        button.setAttribute("aria-pressed", "false");
+      } else {
+        selected.add(slot.id);
+        button.classList.add("selected");
+        button.setAttribute("aria-pressed", "true");
+      }
+    });
+
+    slot.container.appendChild(button);
+    checkboxElements.push({ button, slot });
+  });
+
+  const saveButton = makeElement("button", "poll-save", "Save My Availability");
+  saveButton.type = "button";
+
+  const message = makeElement("p", "poll-message", "");
+
+  saveButton.addEventListener("click", async () => {
+    saveButton.disabled = true;
+    message.textContent = "Saving your availability...";
+
+    try {
+      await setDoc(myResponseRef, {
+        userId: user.uid,
+        availability: Array.from(selected),
+        updatedAt: serverTimestamp()
+      });
+
+      message.textContent = "Your availability has been saved!";
+
+      checkboxElements.forEach(({ button, slot }) => {
+        const wasSelected = selected.has(slot.id);
+
+        button.textContent =
+          slot.time + " · " +
+          (counts[slot.id] + (wasSelected && !(
+            myResponse.exists() &&
+            (myResponse.data().availability || []).includes(slot.id)
+          ) ? 1 : 0) - (
+            !wasSelected &&
+            myResponse.exists() &&
+            (myResponse.data().availability || []).includes(slot.id)
+              ? 1 : 0
+          )) +
+          " available";
+      });
+
+    } catch (error) {
+      console.error(error);
+      message.textContent = "Unable to save. Please try again.";
+    }
+
+    saveButton.disabled = false;
+  });
+
+  card.appendChild(saveButton);
+  card.appendChild(message);
+  pollList.appendChild(card);
+}
+
+onAuthStateChanged(auth, async user => {
   if (!user) {
     window.location.href = "/login/";
     return;
@@ -63,8 +319,6 @@ onAuthStateChanged(auth, async (user) => {
     );
 
     const pollsSnapshot = await getDocs(pollsQuery);
-    const pollList = document.getElementById("poll-list");
-
     pollList.replaceChildren();
 
     if (pollsSnapshot.empty) {
@@ -72,24 +326,14 @@ onAuthStateChanged(auth, async (user) => {
       return;
     }
 
-    pollsSnapshot.forEach((pollDoc) => {
-      const data = pollDoc.data();
-      const item = document.createElement("div");
-
-      const heading = document.createElement("h3");
-      heading.textContent = data.title || "Untitled Poll";
-
-      const description = document.createElement("p");
-      description.textContent = data.description || "";
-
-      item.appendChild(heading);
-      item.appendChild(description);
-      pollList.appendChild(item);
-    });
+    for (const pollDoc of pollsSnapshot.docs) {
+      await displayPoll(pollDoc, user);
+    }
 
   } catch (error) {
     console.error(error);
-    statusBox.textContent = "Unable to load the scheduler. Please try again.";
+    statusBox.textContent =
+      "Unable to load the scheduler. Please try again.";
   }
 });
 </script>
