@@ -14,6 +14,8 @@ author_profile: false
 </div>
 
 <style>
+
+
 .poll-card {
   border: 1px solid #ccc;
   border-radius: 8px;
@@ -51,6 +53,80 @@ author_profile: false
 .poll-message {
   margin-top: 10px;
   font-weight: bold;
+}
+
+.poll-grid-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 15px;
+}
+
+.poll-grid {
+  border-collapse: collapse;
+  min-width: 650px;
+  width: 100%;
+  font-size: 14px;
+}
+
+.poll-grid th,
+.poll-grid td {
+  border: 1px solid #ccc;
+  padding: 6px;
+  text-align: center;
+  min-width: 95px;
+}
+
+.poll-grid th {
+  background: #f2f2f2;
+  font-weight: bold;
+  position: sticky;
+  top: 0;
+}
+
+.poll-grid th:first-child {
+  min-width: 90px;
+  text-align: left;
+}
+
+.poll-grid td:first-child {
+  background: #f7f7f7;
+  font-weight: bold;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.poll-grid-button {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+  background: #fff;
+  color: #222;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.poll-grid-button.selected {
+  background: #b6d7a8;
+  border: 2px solid #38761d;
+  font-weight: bold;
+}
+
+.poll-grid-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (max-width: 600px) {
+  .poll-grid {
+    font-size: 12px;
+  }
+
+  .poll-grid th,
+  .poll-grid td {
+    min-width: 85px;
+    padding: 4px;
+  }
 }
 </style>
 
@@ -431,52 +507,103 @@ if (tokenResult.claims.admin === true) {
       : []
   );
 
-  const checkboxElements = [];
+  const originalSelected = new Set(selected);
+const slotButtons = new Map();
 
-  let currentDate = "";
+/* Collect unique dates and times for the grid */
+const dates = [...new Set(slots.map(slot => slot.date))];
+const times = [...new Set(slots.map(slot => slot.time))];
 
-  slots.forEach(slot => {
-    if (slot.date !== currentDate) {
-      currentDate = slot.date;
+const slotLookup = new Map();
 
-      const day = makeElement("div", "poll-day");
-      day.appendChild(makeElement("h4", "", formatDate(slot.date)));
+slots.forEach(slot => {
+  slotLookup.set(slot.date + "|" + slot.time, slot);
+});
 
-      const slotGrid = makeElement("div", "poll-slots");
-      day.appendChild(slotGrid);
-      card.appendChild(day);
+/* Create horizontally scrollable grid */
+const gridWrapper = makeElement("div", "poll-grid-wrapper");
+const grid = makeElement("table", "poll-grid");
 
-      slot.container = slotGrid;
+/* Header row: dates across the top */
+const headerRow = document.createElement("tr");
+
+headerRow.appendChild(
+  makeElement("th", "", "Time")
+);
+
+dates.forEach(date => {
+  headerRow.appendChild(
+    makeElement("th", "", formatDate(date))
+  );
+});
+
+const thead = document.createElement("thead");
+thead.appendChild(headerRow);
+grid.appendChild(thead);
+
+/* Body: times down the left */
+const tbody = document.createElement("tbody");
+
+times.forEach(time => {
+  const row = document.createElement("tr");
+
+  row.appendChild(
+    makeElement("td", "", time)
+  );
+
+  dates.forEach(date => {
+    const cell = document.createElement("td");
+
+    const slot = slotLookup.get(date + "|" + time);
+
+    if (slot) {
+      const button = makeElement(
+        "button",
+        "poll-grid-button" +
+          (selected.has(slot.id) ? " selected" : ""),
+        counts[slot.id] + " available"
+      );
+
+      button.type = "button";
+
+      button.setAttribute(
+        "aria-pressed",
+        selected.has(slot.id) ? "true" : "false"
+      );
+
+      button.setAttribute(
+        "aria-label",
+        formatDate(date) + " at " + time +
+          ", " + counts[slot.id] + " members available"
+      );
+
+      button.addEventListener("click", () => {
+        if (selected.has(slot.id)) {
+          selected.delete(slot.id);
+          button.classList.remove("selected");
+          button.setAttribute("aria-pressed", "false");
+        } else {
+          selected.add(slot.id);
+          button.classList.add("selected");
+          button.setAttribute("aria-pressed", "true");
+        }
+      });
+
+      slotButtons.set(slot.id, button);
+      cell.appendChild(button);
     } else {
-      slot.container = card.querySelectorAll(".poll-slots")[
-        card.querySelectorAll(".poll-slots").length - 1
-      ];
+      cell.textContent = "—";
     }
 
-    const button = makeElement(
-      "button",
-      "poll-slot" + (selected.has(slot.id) ? " selected" : ""),
-      slot.time + " · " + counts[slot.id] + " available"
-    );
-
-    button.type = "button";
-    button.setAttribute("aria-pressed", selected.has(slot.id) ? "true" : "false");
-
-    button.addEventListener("click", () => {
-      if (selected.has(slot.id)) {
-        selected.delete(slot.id);
-        button.classList.remove("selected");
-        button.setAttribute("aria-pressed", "false");
-      } else {
-        selected.add(slot.id);
-        button.classList.add("selected");
-        button.setAttribute("aria-pressed", "true");
-      }
-    });
-
-    slot.container.appendChild(button);
-    checkboxElements.push({ button, slot });
+    row.appendChild(cell);
   });
+
+  tbody.appendChild(row);
+});
+
+grid.appendChild(tbody);
+gridWrapper.appendChild(grid);
+card.appendChild(gridWrapper);
 
   const saveButton = makeElement("button", "poll-save", "Save My Availability");
   saveButton.type = "button";
@@ -484,42 +611,55 @@ if (tokenResult.claims.admin === true) {
   const message = makeElement("p", "poll-message", "");
 
   saveButton.addEventListener("click", async () => {
-    saveButton.disabled = true;
-    message.textContent = "Saving your availability...";
+  saveButton.disabled = true;
+  message.textContent = "Saving your availability...";
 
-    try {
-      await setDoc(myResponseRef, {
-        userId: user.uid,
-        availability: Array.from(selected),
-        updatedAt: serverTimestamp()
-      });
+  try {
+    await setDoc(myResponseRef, {
+      userId: user.uid,
+      availability: Array.from(selected),
+      updatedAt: serverTimestamp()
+    });
 
-      message.textContent = "Your availability has been saved!";
+    /* Update counts after successfully saving */
+    slots.forEach(slot => {
+      const wasSelected = originalSelected.has(slot.id);
+      const isSelected = selected.has(slot.id);
 
-      checkboxElements.forEach(({ button, slot }) => {
-        const wasSelected = selected.has(slot.id);
+      if (!wasSelected && isSelected) {
+        counts[slot.id]++;
+      } else if (wasSelected && !isSelected) {
+        counts[slot.id]--;
+      }
 
-        button.textContent =
-          slot.time + " · " +
-          (counts[slot.id] + (wasSelected && !(
-            myResponse.exists() &&
-            (myResponse.data().availability || []).includes(slot.id)
-          ) ? 1 : 0) - (
-            !wasSelected &&
-            myResponse.exists() &&
-            (myResponse.data().availability || []).includes(slot.id)
-              ? 1 : 0
-          )) +
-          " available";
-      });
+      const button = slotButtons.get(slot.id);
 
-    } catch (error) {
-      console.error(error);
-      message.textContent = "Unable to save. Please try again.";
-    }
+      if (button) {
+        button.textContent = counts[slot.id] + " available";
 
-    saveButton.disabled = false;
-  });
+        button.setAttribute(
+          "aria-label",
+          formatDate(slot.date) + " at " + slot.time +
+            ", " + counts[slot.id] + " members available"
+        );
+      }
+    });
+
+    originalSelected.clear();
+
+    selected.forEach(slotId => {
+      originalSelected.add(slotId);
+    });
+
+    message.textContent = "Your availability has been saved!";
+
+  } catch (error) {
+    console.error(error);
+    message.textContent = "Unable to save. Please try again.";
+  }
+
+  saveButton.disabled = false;
+});
 
   card.appendChild(saveButton);
   card.appendChild(message);
