@@ -52,6 +52,18 @@ author_profile: false
         <option value="other">Other</option>
       </select>
 
+      
+
+      
+      <label for="event-assignees">Assigned to</label>
+      <select id="event-assignees" multiple size="6">
+        <option disabled>Loading members…</option>
+      </select>
+      <p class="calendar-help">
+        Select one or more members or committee members. Use Ctrl (Windows) or Command (Mac) to select multiple people.
+      </p>
+
+      
       <label for="event-start-date">Start Date</label>
       <input id="event-start-date" type="date" required>
 
@@ -352,11 +364,15 @@ function eventsForDate(date) {
   }).sort((a, b) => a.startAt.toMillis() - b.startAt.toMillis());
 }
 
+
 function createEventButton(event) {
+  const startTime = formatTime(event.startAt);
+  const endTime = formatTime(event.endAt);
+
   const button = makeElement(
     "button",
     "calendar-event " + (event.category || "other"),
-    formatTime(event.startAt) + " " + event.title
+    `${startTime} – ${endTime} ${event.title}`
   );
 
   button.type = "button";
@@ -367,6 +383,8 @@ function createEventButton(event) {
 
   return button;
 }
+
+
 
 function showEventDetails(event) {
   details.replaceChildren();
@@ -395,6 +413,27 @@ function showEventDetails(event) {
     details.appendChild(makeElement("p", "", event.description));
   }
 
+  const assignedTo = event.assignedTo || [];
+
+  details.appendChild(makeElement("h4", "", "Assigned to"));
+
+  if (assignedTo.length > 0) {
+    const assignedList = makeElement("ul", "", "");
+
+    assignedTo.forEach(person => {
+      const roleLabel =
+        person.role === "committee" ? " (Committee)" : " (Member)";
+
+      assignedList.appendChild(
+        makeElement("li", "", (person.name || "Member") + roleLabel)
+      );
+    });
+
+    details.appendChild(assignedList);
+  } else {
+    details.appendChild(makeElement("p", "", "No members assigned."));
+  }
+
   if (isAdmin) {
     const deleteButton = makeElement("button", "", "Delete Event");
     deleteButton.type = "button";
@@ -416,6 +455,7 @@ function showEventDetails(event) {
     details.appendChild(deleteButton);
   }
 }
+
 
 function renderMonth() {
   const year = currentDate.getFullYear();
@@ -520,6 +560,47 @@ function renderCalendar() {
   });
 }
 
+
+async function loadAssignableMembers() {
+  const assigneeSelect = document.getElementById("event-assignees");
+
+  assigneeSelect.innerHTML = "";
+
+  const membersSnapshot = await getDocs(collection(db, "members"));
+
+  const assignableMembers = membersSnapshot.docs
+    .map(memberDoc => ({
+      uid: memberDoc.id,
+      ...memberDoc.data()
+    }))
+    .filter(member =>
+      member.status === "approved" &&
+      member.role !== "admin" &&
+      (member.role === "member" || member.role === "committee")
+    )
+    .sort((a, b) => (a.fullName || "").localeCompare(b.fullName || ""));
+
+  if (assignableMembers.length === 0) {
+    assigneeSelect.innerHTML =
+      '<option disabled>No approved members found</option>';
+    return;
+  }
+
+  assignableMembers.forEach(member => {
+    const option = document.createElement("option");
+    option.value = member.uid;
+
+    const groupLabel =
+      member.role === "committee" ? "Committee" : "Member";
+
+    option.textContent =
+      `${member.fullName || member.email || member.uid} (${groupLabel})`;
+
+    assigneeSelect.appendChild(option);
+  });
+}
+
+
 async function loadEvents() {
   const eventQuery = query(
     collection(db, "events"),
@@ -607,6 +688,18 @@ document.getElementById("calendar-event-form").addEventListener(
         category,
         startAt: Timestamp.fromDate(startAt),
         endAt: Timestamp.fromDate(endAt),
+        
+        assignedTo: Array.from(
+          document.getElementById("event-assignees").selectedOptions
+        ).map(option => {
+          const member = option.textContent;
+          return {
+            uid: option.value,
+            name: member.replace(/ \((Member|Committee)\)$/, ""),
+            role: member.endsWith("(Committee)") ? "committee" : "member"
+          };
+        }),
+
         createdAt: serverTimestamp(),
         createdBy: currentUser.uid
       });
@@ -614,6 +707,10 @@ document.getElementById("calendar-event-form").addEventListener(
       document.getElementById("calendar-event-form").reset();
       formStatus.textContent = "Event published successfully!";
 
+      if (isAdmin) {
+        await loadAssignableMembers();
+      }
+            
       await loadEvents();
       renderCalendar();
 
