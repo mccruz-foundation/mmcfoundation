@@ -1,0 +1,170 @@
+
+.committee-workspace-page {
+  max-width: 1000px;
+  margin: 30px auto;
+  padding: 20px;
+}
+
+.committee-workspace-page h2 {
+  color: #245b43;
+  margin-bottom: 10px;
+}
+
+.committee-workspace-page .committee-intro {
+  color: #666;
+  line-height: 1.7;
+  margin-bottom: 25px;
+}
+
+.committee-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 25px 0;
+  border-bottom: 2px solid #e5e5e5;
+  padding-bottom: 12px;
+}
+
+.committee-tab {
+  border: 1px solid #d5d5d5;
+  border-radius: 6px;
+  background: #fff;
+  padding: 11px 16px;
+  cursor: pointer;
+  font-weight: 600;
+  color: #245b43;
+}
+
+.committee-tab.active {
+  background: #245b43;
+  color: #fff;
+  border-color: #245b43;
+}
+
+.committee-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  background: #f5f8f6;
+  border-radius: 8px;
+  margin-bottom: 30px;
+}
+
+.committee-form label {
+  font-weight: 700;
+  color: #245b43;
+  margin-top: 8px;
+}
+
+.committee-form input,
+.committee-form textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.committee-form textarea {
+  min-height: 130px;
+  resize: vertical;
+}
+
+.committee-submit {
+  align-self: flex-start;
+  margin-top: 12px;
+  background: #245b43;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  padding: 12px 22px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.committee-item {
+  padding: 20px;
+  margin-bottom: 16px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: white;
+}
+
+.committee-item h4 {
+  color: #245b43;
+  margin-bottom: 5px;
+}
+
+.committee-author {
+  font-size: 13px;
+  color: #777;
+}
+
+.committee-item-content {
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.committee-resource-link {
+  display: inline-block;
+  margin-top: 10px;
+  color: #245b43;
+  font-weight: 700;
+}
+
+.committee-controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.committee-controls button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.committee-edit {
+  background: #e3b341;
+  color: #173b2b;
+}
+
+.committee-delete {
+  background: #f5e4e4;
+  color: #9b2929;
+}
+
+.committee-empty {
+  padding: 20px;
+  background: #f5f8f6;
+  border-radius: 6px;
+  color: #666;
+}
+
+.committee-error {
+  color: #a52222;
+  padding: 15px;
+}
+
+@media (max-width: 600px) {
+  .committee-workspace-page {
+    padding: 12px;
+  }
+
+  .committee-tabs {
+    flex-direction: column;
+  }
+
+  .committee-tab {
+    width: 100%;
+    text-align: left;
+  }
+
+  .committee-form {
+    padding: 15px;
+  }
+}
