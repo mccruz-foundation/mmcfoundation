@@ -71,6 +71,18 @@ share: false
       maxlength="5000"
       style="width: 100%; padding: 10px;"
     ></textarea>
+
+    
+    <div style="margin-bottom: 15px;">
+      <label for="announcement-url">Announcement Link (Optional)</label>
+      <input
+        type="url"
+        id="announcement-url"
+        placeholder="https://example.com"
+        style="width: 100%; padding: 10px;"
+      >
+    </div>
+
   </div>
 
   <button type="submit" class="admin-action">
@@ -114,7 +126,6 @@ share: false
     <input
       type="url"
       id="resource-url"
-      required
       placeholder="https://example.com/resource"
       style="width: 100%; padding: 10px;"
     >
@@ -307,21 +318,23 @@ resourceForm.addEventListener("submit", async (event) => {
 
   const submitButton = resourceForm.querySelector('button[type="submit"]');
 
-  if (!title || !description || !url) {
-    resourceFeedback.textContent = "Please complete all fields.";
+  if (!title || !description) {
+    resourceFeedback.textContent = "Please enter a title and description.";
     return;
   }
 
-  try {
-    const parsedUrl = new URL(url);
-
-    if (parsedUrl.protocol !== "https:") {
-      resourceFeedback.textContent = "Please use a secure HTTPS link.";
+  if (url) {
+    try {
+      const parsedUrl = new URL(url);
+  
+      if (parsedUrl.protocol !== "https:") {
+        resourceFeedback.textContent = "Please use a secure HTTPS link.";
+        return;
+      }
+    } catch {
+      resourceFeedback.textContent = "Please enter a valid resource link.";
       return;
     }
-  } catch {
-    resourceFeedback.textContent = "Please enter a valid resource link.";
-    return;
   }
 
   submitButton.disabled = true;
@@ -358,6 +371,7 @@ announcementForm.addEventListener("submit", async (event) => {
 
   const title = document.getElementById("announcement-title").value.trim();
   const messageText = document.getElementById("announcement-message").value.trim();
+  const url = document.getElementById("announcement-url").value.trim();
   const submitButton = announcementForm.querySelector('button[type="submit"]');
 
   if (!title || !messageText) {
@@ -368,12 +382,27 @@ announcementForm.addEventListener("submit", async (event) => {
   submitButton.disabled = true;
   announcementFeedback.textContent = "Publishing announcement...";
 
+  if (url) {
+    try {
+      const parsedUrl = new URL(url);
+  
+      if (parsedUrl.protocol !== "https:") {
+        announcementFeedback.textContent = "Please use a secure HTTPS link.";
+        return;
+      }
+    } catch {
+      announcementFeedback.textContent = "Please enter a valid announcement link.";
+      return;
+    }
+  }
+
   try {
     await addDoc(collection(db, "announcements"), {
-      title: title,
-      message: messageText,
-      createdAt: serverTimestamp(),
-      createdBy: currentAdmin.uid
+  title: title,
+  message: messageText,
+  url: url,
+  createdAt: serverTimestamp(),
+  createdBy: currentAdmin.uid
     });
 
     announcementForm.reset();
