@@ -26,9 +26,9 @@ share: false
   <div class="member-calendar-link">
     <h3>Foundation Calendar</h3>
     <p>View upcoming meetings, activities, deadlines, and important dates.</p>
-    <a href="/calendar/" class="btn btn--primary">
-      Open Foundation Calendar
-    </a>
+    <a href="/calendar/" class="btn btn--primary calendar-button">
+  Open Foundation Calendar
+</a>
   </div>
 
   <section class="member-section">
@@ -48,6 +48,26 @@ share: false
 </div>
 
 <style>
+
+  
+.calendar-button {
+  display: inline-block;
+  background-color: #e3b341 !important;
+  color: #173b2b !important;
+  border: 2px solid #c79524;
+  padding: 12px 24px;
+  border-radius: 6px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.calendar-button:hover {
+  background-color: #f0c65e !important;
+  color: #173b2b !important;
+  text-decoration: none;
+}
+
 .members-container {
   max-width: 950px;
   margin: 30px auto;
