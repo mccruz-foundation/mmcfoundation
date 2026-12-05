@@ -126,7 +126,8 @@ function showMessage(element, message) {
   element.textContent = message;
 }
 
-function addItem(container, title, description) {
+
+function addItem(container, title, description, url) {
   const item = document.createElement("div");
   item.className = "member-item";
 
@@ -140,8 +141,27 @@ function addItem(container, title, description) {
   item.appendChild(heading);
   item.appendChild(text);
 
+  if (url) {
+    try {
+      const parsedUrl = new URL(url);
+
+      if (parsedUrl.protocol === "https:") {
+        const link = document.createElement("a");
+        link.href = parsedUrl.href;
+        link.textContent = "Open Resource";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+
+        item.appendChild(link);
+      }
+    } catch (error) {
+      console.warn("Invalid resource URL:", error);
+    }
+  }
+
   container.appendChild(item);
 }
+
 
 async function loadMemberContent() {
 
@@ -191,7 +211,8 @@ async function loadMemberContent() {
         addItem(
           resourcesList,
           data.title,
-          data.description
+          data.description,
+          data.url
         );
       });
     }
