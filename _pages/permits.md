@@ -11,26 +11,43 @@ author_profile: true
 ## BIR Registration
 {: #bir_registration }
 
-<iframe src="https://drive.google.com/embeddedfolderview?id=1vYrgK5iAlgGw0nhfr9yLA8X5sWGAvA_3#grid"
-        width="100%"
-        height="500"
-        frameborder="0">
-</iframe>
+- **Certificate:** BIR Certificate of Registration (Form 2303)
+- **Registered Organization:** M&M Cruz Beacon Foundation, Inc.
+- **Registration Date:** August 17, 2026
+- **Registration Office:** Head Office
+- **Registration Status:** Registered
 
 ## DSWD License
 {: #dswd }
 
-<iframe src="https://drive.google.com/file/d/1KrFVSPemtHzgrFaUovvUN-Z-cMGc2HOo/preview"
-        width="100%"
-        height="600"
-        allow="autoplay">
-</iframe>
+### Certificate of Registration and License to Operate
+
+- **Registration and License No.:** DSWD-SB-RL-2026-000258
+- **Registration and License Date:** October 12, 2026
+- **Classification of Agency:** Resource Agency
+- **Programs/Services:**
+  - Educational Scholarship Grant Program
+  - Comprehensive Educational Outreach Program
+  - Child Nutrition and Supplemental Feeding Program
+  - Community Health and Medical Mission Program
+  - Youth and Children Programs
+- **Name of Center (if applicable):** Not Applicable
+- **Areas Declared as SWA, if any:** N/A
+- **Areas Declared as Auxiliary SWDA, if any:** Region IV-A and National Capital Region – Caloocan City
+- **Validity Period:** October 12, 2026 – October 12, 2029
 
 ## LGU Permits
 {: #lgu }
 
-<iframe src="https://drive.google.com/embeddedfolderview?id=1P9oStYQutKRUJvKDP3Ty3-CiKpo9VDKs#grid"
-        width="100%"
-        height="500"
-        frameborder="0">
-</iframe>
+### Fire Safety Inspection Certificate
+
+- **Certificate:** Fire Safety Inspection Certificate (FSIC) for Business Permit
+- **FSIC No.:** R 13029353
+- **Validity:** Until July 1, 2027
+
+### Zoning Permit
+
+- **Issuing Office:** City Zoning Administration Office
+- **Certificate:** Certificate of Conformance
+- **Reference No.:** CC-LCB-N-2026-1703-C-C2-#3099
+- **Validity:** Until September 9, 2027
