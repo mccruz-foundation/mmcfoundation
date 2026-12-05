@@ -273,16 +273,42 @@ if (tokenResult.claims.admin === true) {
 }
 
 if (poll.status !== "open") {
-  if (poll.status === "closed") {
-    card.appendChild(
-      makeElement("p", "", "This poll is closed. Availability can no longer be changed.")
+  if (poll.status === "confirmed" && poll.confirmedSlot) {
+    const confirmedSlot = slots.find(
+      slot => slot.id === poll.confirmedSlot
     );
-  }
 
-  if (poll.status === "confirmed") {
-    card.appendChild(
-      makeElement("p", "", "This meeting has been confirmed.")
-    );
+    if (confirmedSlot) {
+      card.appendChild(makeElement(
+        "h3",
+        "",
+        "Confirmed Meeting"
+      ));
+
+      card.appendChild(makeElement(
+        "p",
+        "",
+        formatDate(confirmedSlot.date) + " at " + confirmedSlot.time
+      ));
+
+      card.appendChild(makeElement(
+        "p",
+        "",
+        "Time zone: " + poll.timeZone
+      ));
+    } else {
+      card.appendChild(makeElement(
+        "p",
+        "",
+        "This meeting has been confirmed."
+      ));
+    }
+  } else {
+    card.appendChild(makeElement(
+      "p",
+      "",
+      "This poll is closed."
+    ));
   }
 
   pollList.appendChild(card);
