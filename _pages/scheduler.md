@@ -597,35 +597,63 @@ times.forEach(time => {
         );
       }
 
-      document.addEventListener("pointerup", () => {
-        isDragging = false;
-        dragStartSlotId = null;
-      });
+      document.addEventListener("pointermove", event => {
+          if (!isDragging) return;
+        
+          const element = document.elementFromPoint(
+            event.clientX,
+            event.clientY
+          );
+        
+          const targetButton = element
+            ? element.closest(".poll-grid-button")
+            : null;
+        
+          if (!targetButton) return;
+        
+          const slotId = targetButton.dataset.slotId;
+        
+          if (!slotId || slotId === dragStartSlotId) return;
+        
+          draggedAcross = true;
+        
+          const targetSlot = slots.find(slot => slot.id === slotId);
+        
+          if (targetSlot) {
+            setSlotSelection(
+              targetSlot,
+              targetButton,
+              dragSelectValue
+            );
+          }
+        });
+        
+        document.addEventListener("pointerup", () => {
+          isDragging = false;
+          dragStartSlotId = null;
+        });
+      
+      button.dataset.slotId = slot.id;
+
+      let suppressNextClick = false;
       
       button.addEventListener("pointerdown", event => {
-        if (event.pointerType !== "mouse") return;
+        if (event.pointerType !== "mouse" || event.button !== 0) return;
+      
+        event.preventDefault();
       
         isDragging = true;
         dragSelectValue = !selected.has(slot.id);
         draggedAcross = false;
         dragStartSlotId = slot.id;
-      
-        setSlotSelection(slot, button, dragSelectValue);
-      });
-      
-      button.addEventListener("pointerenter", event => {
-        if (!isDragging || event.pointerType !== "mouse") return;
-      
-        if (slot.id !== dragStartSlotId) {
-          draggedAcross = true;
-        }
+        suppressNextClick = true;
       
         setSlotSelection(slot, button, dragSelectValue);
       });
       
       button.addEventListener("click", () => {
-        if (draggedAcross) {
-          draggedAcross = false;
+        if (suppressNextClick) {
+          suppressNextClick = false;
           return;
         }
       
