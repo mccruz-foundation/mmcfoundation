@@ -709,16 +709,15 @@ document.getElementById("calendar-event-form").addEventListener(
         startAt: Timestamp.fromDate(startAt),
         endAt: Timestamp.fromDate(endAt),
         
+        
         assignedTo: Array.from(
           document.getElementById("event-assignees").selectedOptions
-        ).map(option => {
-          const member = option.textContent;
-          return {
-            uid: option.value,
-            name: member.replace(/ \((Member|Committee)\)$/, ""),
-            role: member.endsWith("(Committee)") ? "committee" : "member"
-          };
-        }),
+        ).map(option => ({
+          uid: option.value,
+          name: option.dataset.name,
+          role: option.dataset.role
+        })),
+
 
         createdAt: serverTimestamp(),
         createdBy: currentUser.uid
@@ -766,11 +765,14 @@ onAuthStateChanged(auth, async user => {
       return;
     }
 
+    
     if (isAdmin) {
       document.getElementById("admin-calendar").style.display = "block";
+      await loadAssignableMembers();
     }
-
+    
     await loadEvents();
+
 
     statusBox.style.display = "none";
     app.style.display = "block";
