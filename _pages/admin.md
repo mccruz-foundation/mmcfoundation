@@ -47,6 +47,40 @@ share: false
       Loading members...
     </div>
 
+    
+<h3>Publish an Announcement</h3>
+
+<form id="announcement-form">
+  <div style="margin-bottom: 15px;">
+    <label for="announcement-title">Announcement Title</label>
+    <input
+      type="text"
+      id="announcement-title"
+      required
+      maxlength="150"
+      style="width: 100%; padding: 10px;"
+    >
+  </div>
+
+  <div style="margin-bottom: 15px;">
+    <label for="announcement-message">Announcement Message</label>
+    <textarea
+      id="announcement-message"
+      required
+      rows="5"
+      maxlength="5000"
+      style="width: 100%; padding: 10px;"
+    ></textarea>
+  </div>
+
+  <button type="submit" class="admin-action">
+    Publish Announcement
+  </button>
+</form>
+
+<p id="announcement-feedback" role="status"></p>
+
+
   </section>
 
 </div>
@@ -150,7 +184,9 @@ import {
   collection,
   getDocs,
   doc,
-  updateDoc
+  updateDoc,
+  addDoc,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 import {
@@ -165,6 +201,48 @@ const memberList = document.getElementById("member-list");
 const logoutButton = document.getElementById("admin-logout");
 
 let currentAdmin = null;
+
+  const announcementForm = document.getElementById("announcement-form");
+const announcementFeedback = document.getElementById("announcement-feedback");
+
+announcementForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!currentAdmin) {
+    announcementFeedback.textContent = "Administrator access is required.";
+    return;
+  }
+
+  const title = document.getElementById("announcement-title").value.trim();
+  const messageText = document.getElementById("announcement-message").value.trim();
+  const submitButton = announcementForm.querySelector('button[type="submit"]');
+
+  if (!title || !messageText) {
+    announcementFeedback.textContent = "Please complete both fields.";
+    return;
+  }
+
+  submitButton.disabled = true;
+  announcementFeedback.textContent = "Publishing announcement...";
+
+  try {
+    await addDoc(collection(db, "announcements"), {
+      title: title,
+      message: messageText,
+      createdAt: serverTimestamp(),
+      createdBy: currentAdmin.uid
+    });
+
+    announcementForm.reset();
+    announcementFeedback.textContent = "Announcement published successfully.";
+
+  } catch (error) {
+    console.error("Announcement publishing error:", error);
+    announcementFeedback.textContent = "Unable to publish. Please try again.";
+  } finally {
+    submitButton.disabled = false;
+  }
+});
 
 function showMessage(text) {
   message.textContent = text;
