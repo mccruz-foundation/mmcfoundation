@@ -81,6 +81,55 @@ share: false
 <p id="announcement-feedback" role="status"></p>
 
 
+<hr>
+
+<h3>Publish a Member Resource</h3>
+
+<form id="resource-form">
+
+  <div style="margin-bottom: 15px;">
+    <label for="resource-title">Resource Title</label>
+    <input
+      type="text"
+      id="resource-title"
+      required
+      maxlength="150"
+      style="width: 100%; padding: 10px;"
+    >
+  </div>
+
+  <div style="margin-bottom: 15px;">
+    <label for="resource-description">Description</label>
+    <textarea
+      id="resource-description"
+      required
+      rows="4"
+      maxlength="2000"
+      style="width: 100%; padding: 10px;"
+    ></textarea>
+  </div>
+
+  <div style="margin-bottom: 15px;">
+    <label for="resource-url">Resource Link (URL)</label>
+    <input
+      type="url"
+      id="resource-url"
+      required
+      placeholder="https://example.com/resource"
+      style="width: 100%; padding: 10px;"
+    >
+  </div>
+
+  <button type="submit" class="admin-action">
+    Publish Resource
+  </button>
+
+</form>
+
+<p id="resource-feedback" role="status"></p>
+
+
+
   </section>
 
 </div>
@@ -204,6 +253,65 @@ let currentAdmin = null;
 
   const announcementForm = document.getElementById("announcement-form");
 const announcementFeedback = document.getElementById("announcement-feedback");
+
+  
+const resourceForm = document.getElementById("resource-form");
+const resourceFeedback = document.getElementById("resource-feedback");
+
+resourceForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!currentAdmin) {
+    resourceFeedback.textContent = "Administrator access is required.";
+    return;
+  }
+
+  const title = document.getElementById("resource-title").value.trim();
+  const description = document.getElementById("resource-description").value.trim();
+  const url = document.getElementById("resource-url").value.trim();
+
+  const submitButton = resourceForm.querySelector('button[type="submit"]');
+
+  if (!title || !description || !url) {
+    resourceFeedback.textContent = "Please complete all fields.";
+    return;
+  }
+
+  try {
+    const parsedUrl = new URL(url);
+
+    if (parsedUrl.protocol !== "https:") {
+      resourceFeedback.textContent = "Please use a secure HTTPS link.";
+      return;
+    }
+  } catch {
+    resourceFeedback.textContent = "Please enter a valid resource link.";
+    return;
+  }
+
+  submitButton.disabled = true;
+  resourceFeedback.textContent = "Publishing resource...";
+
+  try {
+    await addDoc(collection(db, "resources"), {
+      title: title,
+      description: description,
+      url: url,
+      createdAt: serverTimestamp(),
+      createdBy: currentAdmin.uid
+    });
+
+    resourceForm.reset();
+    resourceFeedback.textContent = "Resource published successfully.";
+
+  } catch (error) {
+    console.error("Resource publishing error:", error);
+    resourceFeedback.textContent = "Unable to publish. Please try again.";
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
 
 announcementForm.addEventListener("submit", async (event) => {
   event.preventDefault();
