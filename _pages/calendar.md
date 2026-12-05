@@ -1,4 +1,3 @@
-
 ---
 title: "Calendar"
 permalink: /calendar/
