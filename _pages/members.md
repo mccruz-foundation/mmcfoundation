@@ -21,6 +21,16 @@ share: false
     <span id="member-status">Checking...</span>
   </div>
 
+  
+  
+  <div class="member-calendar-link">
+    <h3>Foundation Calendar</h3>
+    <p>View upcoming meetings, activities, deadlines, and important dates.</p>
+    <a href="/calendar/" class="btn btn--primary">
+      Open Foundation Calendar
+    </a>
+  </div>
+
   <section class="member-section">
     <h3>Foundation Announcements</h3>
     <div id="announcements-list">
