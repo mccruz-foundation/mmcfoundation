@@ -1,0 +1,374 @@
+---
+layout: single
+title: "Administrator Dashboard"
+permalink: /admin/
+author_profile: false
+share: false
+---
+
+<div class="admin-container">
+
+  <div class="admin-header">
+    <div>
+      <h2>Administrator Dashboard</h2>
+      <p>Manage foundation membership applications.</p>
+    </div>
+    <button id="admin-logout" type="button">Sign Out</button>
+  </div>
+
+  <div id="admin-message" role="status">
+    Verifying administrator access...
+  </div>
+
+  <section id="admin-panel" hidden>
+
+    <div class="admin-summary">
+      <div class="admin-stat">
+        <strong id="total-count">0</strong>
+        <span>Total Members</span>
+      </div>
+      <div class="admin-stat">
+        <strong id="pending-count">0</strong>
+        <span>Pending</span>
+      </div>
+      <div class="admin-stat">
+        <strong id="approved-count">0</strong>
+        <span>Approved</span>
+      </div>
+      <div class="admin-stat">
+        <strong id="suspended-count">0</strong>
+        <span>Suspended</span>
+      </div>
+    </div>
+
+    <h3>Membership Applications</h3>
+
+    <div id="member-list">
+      Loading members...
+    </div>
+
+  </section>
+
+</div>
+
+<style>
+.admin-container {
+  max-width: 1100px;
+  margin: 30px auto;
+  padding: 20px;
+}
+
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.admin-header button,
+.admin-action {
+  background: #245b43;
+  color: white;
+  border: 0;
+  border-radius: 5px;
+  padding: 10px 15px;
+  cursor: pointer;
+}
+
+.admin-action.reject {
+  background: #a33b3b;
+}
+
+.admin-action.suspend {
+  background: #8a5b17;
+}
+
+.admin-action:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+#admin-message {
+  padding: 15px;
+  margin: 20px 0;
+  background: #f3f7f4;
+  border-radius: 6px;
+}
+
+.admin-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin: 25px 0;
+}
+
+.admin-stat {
+  background: #f3f7f4;
+  padding: 18px;
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.admin-stat strong {
+  font-size: 25px;
+}
+
+.admin-member {
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  padding: 18px;
+  margin: 15px 0;
+}
+
+.admin-member h4 {
+  margin-bottom: 5px;
+}
+
+.admin-member p {
+  margin: 5px 0;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 15px;
+}
+</style>
+
+<script type="module">
+
+import {
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+import {
+  collection,
+  getDocs,
+  doc,
+  updateDoc
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+import {
+  auth,
+  db
+} from "{{ '/assets/js/firebase-config.js' | relative_url }}";
+
+const message = document.getElementById("admin-message");
+const panel = document.getElementById("admin-panel");
+const memberList = document.getElementById("member-list");
+
+const logoutButton = document.getElementById("admin-logout");
+
+let currentAdmin = null;
+
+function showMessage(text) {
+  message.textContent = text;
+}
+
+function makeButton(label, status, className = "") {
+
+  const button = document.createElement("button");
+
+  button.type = "button";
+  button.className = "admin-action " + className;
+  button.textContent = label;
+
+  button.addEventListener("click", async () => {
+    if (!currentAdmin) return;
+
+    if (!confirm("Change this member's status to " + status + "?")) {
+      return;
+    }
+
+    button.disabled = true;
+
+    try {
+
+      await updateDoc(
+        doc(db, "members", button.dataset.uid),
+        { status }
+      );
+
+      await loadMembers();
+
+    } catch (error) {
+
+      console.error(error);
+      alert("Unable to update member status. Please try again.");
+
+      button.disabled = false;
+    }
+  });
+
+  return button;
+}
+
+function createMemberCard(uid, member) {
+
+  const card = document.createElement("div");
+  card.className = "admin-member";
+
+  const heading = document.createElement("h4");
+  heading.textContent = member.fullName || "Unnamed Member";
+
+  const email = document.createElement("p");
+  email.textContent = "Email: " + (member.email || "Not available");
+
+  const status = document.createElement("p");
+  status.textContent = "Status: " + (member.status || "Unknown");
+
+  const membership = document.createElement("p");
+  membership.textContent =
+    "Membership type: " + (member.membershipType || "Standard");
+
+  card.append(heading, email, status, membership);
+
+  const actions = document.createElement("div");
+  actions.className = "admin-actions";
+
+  if (uid === currentAdmin.uid) {
+    const note = document.createElement("p");
+    note.textContent = "Your administrator account cannot be changed here.";
+    actions.appendChild(note);
+  } else if (member.status === "pending") {
+    const approve = makeButton("Approve", "approved");
+    const reject = makeButton("Reject", "rejected", "reject");
+
+    actions.append(approve, reject);
+
+  } else if (member.status === "approved") {
+
+    actions.appendChild(
+      makeButton("Suspend", "suspended", "suspend")
+    );
+
+  } else if (
+    member.status === "suspended" ||
+    member.status === "rejected"
+  ) {
+
+    actions.appendChild(
+      makeButton("Reinstate / Approve", "approved")
+    );
+  }
+
+  for (const button of actions.querySelectorAll("button")) {
+    button.dataset.uid = uid;
+  }
+
+  card.appendChild(actions);
+
+  return card;
+}
+
+async function loadMembers() {
+
+  memberList.textContent = "Loading members...";
+
+  const snapshot = await getDocs(
+    collection(db, "members")
+  );
+
+  const members = [];
+
+  snapshot.forEach(item => {
+    members.push({
+      uid: item.id,
+      ...item.data()
+    });
+  });
+
+  const counts = {
+    pending: 0,
+    approved: 0,
+    suspended: 0
+  };
+
+  members.forEach(member => {
+    if (Object.hasOwn(counts, member.status)) {
+      counts[member.status]++;
+    }
+  });
+
+  document.getElementById("total-count").textContent =
+    members.length;
+
+  document.getElementById("pending-count").textContent =
+    counts.pending;
+
+  document.getElementById("approved-count").textContent =
+    counts.approved;
+
+  document.getElementById("suspended-count").textContent =
+    counts.suspended;
+
+  memberList.replaceChildren();
+
+  if (members.length === 0) {
+    memberList.textContent = "No member applications found.";
+    return;
+  }
+
+  members.forEach(member => {
+    memberList.appendChild(
+      createMemberCard(member.uid, member)
+    );
+  });
+}
+
+onAuthStateChanged(auth, async user => {
+
+  if (!user) {
+    window.location.replace("/login/");
+    return;
+  }
+
+  try {
+
+    // Force a fresh token to obtain the newly assigned admin claim.
+    const tokenResult = await user.getIdTokenResult(true);
+
+    if (tokenResult.claims.admin !== true) {
+      showMessage("Administrator access denied.");
+      await signOut(auth);
+      window.location.replace("/members/");
+      return;
+    }
+
+    currentAdmin = user;
+
+    showMessage("Administrator access verified.");
+
+    panel.hidden = false;
+
+    await loadMembers();
+
+  } catch (error) {
+
+    console.error("Admin dashboard error:", error);
+
+    showMessage(
+      "Unable to verify administrator access or load members."
+    );
+  }
+
+});
+
+logoutButton.addEventListener("click", async () => {
+
+  try {
+    await signOut(auth);
+    window.location.replace("/login/");
+  } catch (error) {
+    console.error(error);
+    alert("Unable to sign out.");
+  }
+
+});
+
+</script>
