@@ -1,0 +1,281 @@
+---
+layout: single
+title: "Members Area"
+permalink: /members/
+author_profile: false
+share: false
+---
+
+<div class="members-container">
+
+  <div class="members-header">
+    <div>
+      <h2>Welcome to the Members Area</h2>
+      <p id="member-welcome">Checking your membership...</p>
+    </div>
+    <button id="logout-button" type="button">Sign Out</button>
+  </div>
+
+  <div class="member-status">
+    <strong>Membership status:</strong>
+    <span id="member-status">Checking...</span>
+  </div>
+
+  <section class="member-section">
+    <h3>Foundation Announcements</h3>
+    <div id="announcements-list">
+      Loading announcements...
+    </div>
+  </section>
+
+  <section class="member-section">
+    <h3>Member Resources</h3>
+    <div id="resources-list">
+      Loading resources...
+    </div>
+  </section>
+
+</div>
+
+<style>
+.members-container {
+  max-width: 950px;
+  margin: 30px auto;
+  padding: 25px;
+}
+
+.members-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.members-header h2 {
+  margin-bottom: 5px;
+}
+
+.members-header button {
+  background: #245b43;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.member-status {
+  background: #f3f7f4;
+  padding: 15px;
+  margin: 25px 0;
+  border-radius: 6px;
+}
+
+.member-section {
+  margin-top: 30px;
+  padding: 20px;
+  border: 1px solid #dddddd;
+  border-radius: 8px;
+}
+
+.member-item {
+  padding: 15px 0;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.member-item:last-child {
+  border-bottom: none;
+}
+
+.member-item h4 {
+  margin-bottom: 5px;
+}
+
+.member-message {
+  color: #555555;
+}
+</style>
+
+<script type="module">
+
+import {
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+import {
+  doc,
+  getDoc,
+  collection,
+  getDocs
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+import {
+  auth,
+  db
+} from "{{ '/assets/js/firebase-config.js' | relative_url }}";
+
+const welcome = document.getElementById("member-welcome");
+const status = document.getElementById("member-status");
+const announcementsList = document.getElementById("announcements-list");
+const resourcesList = document.getElementById("resources-list");
+const logoutButton = document.getElementById("logout-button");
+
+function showMessage(element, message) {
+  element.textContent = message;
+}
+
+function addItem(container, title, description) {
+  const item = document.createElement("div");
+  item.className = "member-item";
+
+  const heading = document.createElement("h4");
+  heading.textContent = title || "Untitled";
+
+  const text = document.createElement("p");
+  text.className = "member-message";
+  text.textContent = description || "";
+
+  item.appendChild(heading);
+  item.appendChild(text);
+
+  container.appendChild(item);
+}
+
+async function loadMemberContent() {
+
+  showMessage(announcementsList, "Loading announcements...");
+  showMessage(resourcesList, "Loading resources...");
+
+  try {
+
+    const announcementSnapshot = await getDocs(
+      collection(db, "announcements")
+    );
+
+    announcementsList.replaceChildren();
+
+    if (announcementSnapshot.empty) {
+      showMessage(
+        announcementsList,
+        "There are no announcements yet."
+      );
+    } else {
+      announcementSnapshot.forEach((item) => {
+        const data = item.data();
+
+        addItem(
+          announcementsList,
+          data.title,
+          data.message || data.body
+        );
+      });
+    }
+
+    const resourceSnapshot = await getDocs(
+      collection(db, "resources")
+    );
+
+    resourcesList.replaceChildren();
+
+    if (resourceSnapshot.empty) {
+      showMessage(
+        resourcesList,
+        "There are no member resources yet."
+      );
+    } else {
+      resourceSnapshot.forEach((item) => {
+        const data = item.data();
+
+        addItem(
+          resourcesList,
+          data.title,
+          data.description
+        );
+      });
+    }
+
+  } catch (error) {
+
+    console.error("Content loading error:", error);
+
+    showMessage(
+      announcementsList,
+      "Unable to load announcements. Please try again later."
+    );
+
+    showMessage(
+      resourcesList,
+      "Unable to load resources. Please try again later."
+    );
+  }
+}
+
+onAuthStateChanged(auth, async (user) => {
+
+  if (!user) {
+    window.location.replace("/login/");
+    return;
+  }
+
+  if (!user.emailVerified) {
+    await signOut(auth);
+    window.location.replace("/login/");
+    return;
+  }
+
+  try {
+
+    const memberRef = doc(db, "members", user.uid);
+    const memberSnapshot = await getDoc(memberRef);
+
+    if (!memberSnapshot.exists()) {
+      await signOut(auth);
+      window.location.replace("/login/");
+      return;
+    }
+
+    const member = memberSnapshot.data();
+
+    if (member.status !== "approved") {
+      await signOut(auth);
+      window.location.replace("/login/");
+      return;
+    }
+
+    welcome.textContent =
+      "Welcome, " + (member.fullName || user.email);
+
+    status.textContent = "Approved";
+
+    await loadMemberContent();
+
+  } catch (error) {
+
+    console.error("Member dashboard error:", error);
+
+    showMessage(
+      welcome,
+      "We could not verify your membership. Please try again."
+    );
+
+    await signOut(auth);
+    window.location.replace("/login/");
+  }
+
+});
+
+logoutButton.addEventListener("click", async () => {
+
+  try {
+    await signOut(auth);
+    window.location.replace("/login/");
+  } catch (error) {
+    console.error("Sign-out error:", error);
+    alert("Unable to sign out. Please try again.");
+  }
+
+});
+
+</script>
