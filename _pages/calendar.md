@@ -561,44 +561,64 @@ function renderCalendar() {
 }
 
 
+
 async function loadAssignableMembers() {
   const assigneeSelect = document.getElementById("event-assignees");
 
-  assigneeSelect.innerHTML = "";
+  assigneeSelect.innerHTML = '<option disabled>Loading members...</option>';
 
-  const membersSnapshot = await getDocs(collection(db, "members"));
+  try {
+    const membersSnapshot = await getDocs(collection(db, "members"));
 
-  const assignableMembers = membersSnapshot.docs
-    .map(memberDoc => ({
-      uid: memberDoc.id,
-      ...memberDoc.data()
-    }))
-    .filter(member =>
-      member.status === "approved" &&
-      member.role !== "admin" &&
-      (member.role === "member" || member.role === "committee")
-    )
-    .sort((a, b) => (a.fullName || "").localeCompare(b.fullName || ""));
+    const assignableMembers = membersSnapshot.docs
+      .map(memberDoc => ({
+        uid: memberDoc.id,
+        ...memberDoc.data()
+      }))
+      .filter(member =>
+        member.status === "approved" &&
+        ["board", "officer", "member"].includes(member.role)
+      )
+      .sort((a, b) =>
+        (a.fullName || a.email || "").localeCompare(
+          b.fullName || b.email || ""
+        )
+      );
 
-  if (assignableMembers.length === 0) {
+    assigneeSelect.innerHTML = "";
+
+    if (assignableMembers.length === 0) {
+      assigneeSelect.innerHTML =
+        '<option disabled>No approved members found</option>';
+      return;
+    }
+
+    assignableMembers.forEach(member => {
+      const option = document.createElement("option");
+      option.value = member.uid;
+      option.dataset.name = member.fullName || member.email || member.uid;
+      option.dataset.role = member.role;
+
+      const roleLabel = {
+        board: "Board",
+        officer: "Officer",
+        member: "Member"
+      }[member.role];
+
+      option.textContent =
+        `${option.dataset.name} (${roleLabel})`;
+
+      assigneeSelect.appendChild(option);
+    });
+
+  } catch (error) {
+    console.error("Unable to load assignable members:", error);
+
     assigneeSelect.innerHTML =
-      '<option disabled>No approved members found</option>';
-    return;
+      '<option disabled>Unable to load members</option>';
   }
-
-  assignableMembers.forEach(member => {
-    const option = document.createElement("option");
-    option.value = member.uid;
-
-    const groupLabel =
-      member.role === "committee" ? "Committee" : "Member";
-
-    option.textContent =
-      `${member.fullName || member.email || member.uid} (${groupLabel})`;
-
-    assigneeSelect.appendChild(option);
-  });
 }
+
 
 
 async function loadEvents() {
