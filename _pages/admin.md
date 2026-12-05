@@ -330,7 +330,7 @@ onAuthStateChanged(auth, async user => {
 
   try {
 
-    // Force a fresh token to obtain the newly assigned admin claim.
+    /* Force a fresh token to obtain the newly assigned admin claim. */
     const tokenResult = await user.getIdTokenResult(true);
 
     if (tokenResult.claims.admin !== true) {
