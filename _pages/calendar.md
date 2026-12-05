@@ -44,6 +44,14 @@ author_profile: false
       <label for="event-description">Description</label>
       <textarea id="event-description"></textarea>
 
+      
+      <label for="event-meeting-link">Meeting Link (Optional)</label>
+      <input
+        id="event-meeting-link"
+        type="url"
+        placeholder="https://meet.google.com/...">
+
+
       <label for="event-category">Category</label>
       <select id="event-category">
         <option value="meeting">Meeting</option>
