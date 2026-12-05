@@ -368,8 +368,6 @@ logoutButton.addEventListener("click", async () => {
     console.error(error);
     alert("Unable to sign out.");
   }
-}
-
 });
 
 </script>
