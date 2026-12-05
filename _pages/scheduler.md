@@ -314,8 +314,6 @@ if (poll.status !== "open") {
 
   
 /* Administrator-only availability overview */
-const tokenResult = await user.getIdTokenResult(true);
-
 if (tokenResult.claims.admin === true) {
   const overview = makeElement("div", "poll-card");
   overview.appendChild(
