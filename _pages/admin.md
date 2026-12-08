@@ -306,6 +306,49 @@ const logoutButton = document.getElementById("admin-logout");
 
 let currentAdmin = null;
 
+  
+const TELEGRAM_WORKER_URL =
+  "https://mmcfoundation-telegram.mccruz.workers.dev";
+
+async function notifyTelegram(eventType, title, messageText, url = "") {
+  if (!currentAdmin) {
+    console.warn("Telegram notification skipped: no admin signed in.");
+    return false;
+  }
+
+  try {
+    const idToken = await currentAdmin.getIdToken();
+
+    const response = await fetch(`${TELEGRAM_WORKER_URL}/notify`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${idToken}`
+      },
+      body: JSON.stringify({
+        eventType,
+        title,
+        message: messageText,
+        url
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      console.error("Telegram notification failed:", result);
+      return false;
+    }
+
+    console.log("Telegram notification sent:", eventType);
+    return true;
+
+  } catch (error) {
+    console.error("Telegram notification error:", error);
+    return false;
+  }
+}
+
   const announcementForm = document.getElementById("announcement-form");
 const announcementFeedback = document.getElementById("announcement-feedback");
 
@@ -414,6 +457,15 @@ announcementForm.addEventListener("submit", async (event) => {
   createdBy: currentAdmin.uid
     });
 
+    
+await notifyTelegram(
+  "announcement",
+  title,
+  messageText,
+  url
+);
+
+
     announcementForm.reset();
     announcementFeedback.textContent = "Announcement published successfully.";
 
@@ -505,12 +557,31 @@ function makeButton(label, status, className = "") {
 
     try {
 
-      await updateDoc(
-        doc(db, "members", button.dataset.uid),
-        { status }
-      );
+      
+await updateDoc(
+  doc(db, "members", button.dataset.uid),
+  { status }
+);
 
-      await loadMembers();
+/* Notify the Foundation group about approvals and rejections. */
+if (status === "approved") {
+  await notifyTelegram(
+    "member_approved",
+    "Membership Approved",
+    "A Foundation membership application has been approved."
+  );
+}
+
+if (status === "rejected") {
+  await notifyTelegram(
+    "member_rejected",
+    "Membership Application Update",
+    "A Foundation membership application has been reviewed."
+  );
+}
+
+await loadMembers();
+
 
     } catch (error) {
 
